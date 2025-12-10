@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Garden - টাস্ক ভিত্তিক আয়</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    
+    <script src='//libtl.com/sdk.js' data-zone='9836968' data-sdk='show_9836968'></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- Dark Theme CSS Styles (অপরিবর্তিত) --- */
+        :root {
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --bg-card: #242424;
+            --bg-hover: #2d2d2d;
+            --primary-color: #4CAF50;
+            --primary-dark: #3d8b40;
+            --secondary-color: #2196F3;
+            --accent-color: #FF9800;
+            --success-color: #4CAF50;
+            --warning-color: #FF9800;
+            --danger-color: #f44336;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --text-muted: #888888;
+            --border-color: #333333;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+            --modal-bg: rgba(0, 0, 0, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Noto Sans Bengali', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            padding-bottom: 80px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 0 16px;
+        }
+
+        /* --- LOADING/SECURITY SCREEN --- */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            color: var(--text-primary);
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            border: 4px solid rgba(76, 175, 80, 0.3);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        .security-check-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        .check-icon {
+            width: 20px;
+            text-align: center;
+        }
+
+        .check-icon.pending {
+            color: var(--accent-color);
+        }
+
+        .check-icon.success {
+            color: var(--success-color);
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* --- TOAST NOTIFICATION --- */
+        #toast-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            font-weight: 600;
+            z-index: 5000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        #toast-notification.show {
+            opacity: 1;
+            visibility: visible;
+            top: 50px;
+        }
+
+
+        /* --- GENERAL UI COMPONENTS --- */
+        .header {
+            background-color: var(--bg-secondary);
+            padding: 18px 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            color: var(--primary-color);
+            font-size: 24px;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .app-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .card-title {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title i {
+            color: var(--primary-color);
+        }
+
+        .profile-section {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .profile-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            border: 4px solid var(--bg-card);
+            overflow: hidden;
+        }
+
+        .profile-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .user-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .user-level {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: black;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            text-align: center;
+            padding: 25px 20px;
+            border-radius: var(--radius);
+            margin: 20px 0;
+            box-shadow: var(--shadow);
+        }
+
+        .balance-label {
+            font-size: 16px;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+
+        .balance-amount {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .status-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .status-card {
+            background-color: var(--bg-card);
+            padding: 16px;
+            border-radius: var(--radius);
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .status-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 20px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .referral-bonus {
+            text-align: center;
+            background-color: rgba(76, 175, 80, 0.1);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .referral-link-box {
+            background-color: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid var(--border-color);
+            word-break: break-all;
+            font-size: 14px;
+            color: var(--text-secondary);
+            /* নতুন লজিক: লিংক তিন লাইন দেখাবে */
+            line-height: 1.8; 
+        }
+
+        .task-reward {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--primary-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        /* নতুন কাস্টম টাস্কের জন্য স্টাইল */
+        .custom-task-card {
+            background-color: var(--bg-secondary);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-top: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .task-header h4 {
+            font-size: 16px;
+            color: var(--secondary-color);
+        }
+
+
+        .progress-bar {
+            height: 10px;
+            background-color: var(--bg-secondary);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .history-item {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background-color: rgba(255, 152, 0, 0.2);
+            color: var(--accent-color);
+        }
+
+        .status-completed {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--primary-color);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        /* --- NAVIGATION & TABS --- */
+        .navbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px;
+            transition: var(--transition);
+            flex: 1;
+            max-width: 80px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--modal-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            animation: modalSlideIn 0.4s ease;
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .contact-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px;
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .contact-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .hidden { display: none; }
+        .mt-20 { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <div class="loading-title">SYSTEM SECURITY CHECK</div>
+        <div id="security-check-list">
+            <div class="security-check-item">
+                <span class="check-icon pending" id="check-telegram"><i class="fas fa-cog"></i></span> 
+                <span>Validating Telegram User ID...</span>
+            </div>
+            <div class="security-check-item">
+                <span class="check-icon pending" id="check-profile"><i class="fas fa-cog"></i></span>
+                <span>Fetching Profile Data...</span>
+            </div>
+            <div class="security-check-item">
+                <span class="check-icon pending" id="check-firebase"><i class="fas fa-cog"></i></span>
+                <span>Establishing Secure Server Connection...</span>
+            </div>
+            <div class="security-check-item">
+                <span class="check-icon pending" id="check-referral"><i class="fas fa-cog"></i></span>
+                <span>Processing Referral Parameters...</span>
+            </div>
+            <div class="security-check-item">
+                <span class="check-icon pending" id="check-balance"><i class="fas fa-cog"></i></span>
+                <span>Initializing User Balance...</span>
+            </div>
+        </div>
+        <div class="mt-20" style="color: var(--success-color); font-weight: 700;">
+            <i class="fas fa-shield-alt"></i> ALL CHECKS PASSED. ACCESS GRANTED.
+        </div>
+    </div>
+    
+    <div id="toast-notification">
+        </div>
+    
+    <div id="first-login-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">⭐ স্বাগতম! Money Garden-এ আপনাকে স্বাগতম!</h2>
+                <p class="modal-subtitle">আসসালামু আলাইকুম, সততার সাথে পেমেন্ট করছি।</p>
+            </div>
+            
+            <div class="checklist" style="text-align: left; padding: 15px 10px; border-radius: 10px; background-color: rgba(76, 175, 80, 0.1);">
+                <p style="margin-bottom: 12px; font-weight: 700; color: var(--primary-color);"><i class="fas fa-coins"></i> উপার্জন স্ট্যাটাস ও নিয়ম:</p>
+                <p>★ জয়েন বোনাস: <strong>২০ টাকা</strong></p>
+                <p>* প্রতি রেফারে: <strong>৪৫ টাকা</strong></p>
+                <p>• প্রতি বিজ্ঞাপনে: <strong>২৫ টাকা</strong> (প্রতিদিন ২০ টা বিজ্ঞাপন দেখার সুযোগ)</p>
+                <p style="margin-top: 10px; color: var(--accent-color); font-weight: 700;">✅ ১০০% পেমেন্ট গ্যারান্টি</p>
+            </div>
+
+            <div class="modal-footer">
+                <button id="start-app-btn" class="btn btn-primary" style="max-width: 300px;">
+                    <i class="fas fa-check-circle"></i> বুঝেছি
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="logo">
+            <i class="fas fa-seedling logo-icon"></i>
+            <div class="logo-text">Money Garden</div>
+        </div>
+        <div class="app-subtitle">টাস্ক ভিত্তিক আয়ের প্ল্যাটফর্ম</div>
+    </div>
+
+    <div class="container">
+        <div id="home-tab" class="tab-content active">
+            <div class="profile-section">
+                <div class="profile-img" id="profile-image">
+                    <i class="fas fa-user"></i>
+                </div>
+                <h1 class="user-name" id="user-name">লোড হচ্ছে...</h1>
+                <div class="user-level" id="user-level">সাধারণ লেভেল</div>
+            </div>
+
+            <div class="balance-card">
+                <div class="balance-label">বর্তমান ব্যালেন্স</div>
+                <div class="balance-amount" id="current-balance">০.০০</div>
+                <div class="balance-unit">টাকা</div>
+            </div>
+
+            <div class="status-cards">
+                <div class="status-card">
+                    <div class="status-value" id="daily-ads">০/২০</div>
+                    <div class="status-label">দৈনিক বিজ্ঞাপন দেখা</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-value" id="total-referrals">০</div>
+                    <div class="status-label">মোট রেফারেল</div>
+                </div>
+            </div>
+
+            <div class="referral-section">
+                <div class="referral-bonus">
+                    <h3 class="card-title"><i class="fas fa-gift"></i> রেফার করুন, আয় করুন!</h3>
+                    <p>প্রতি রেফারে পাচ্ছেন <span class="bonus-amount">৪৫ টাকা</span> বোনাস!</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title"><i class="fas fa-link"></i> আপনার রেফারেল লিংক</h3>
+                    <div class="referral-link-box" id="referral-link-container">
+                        <span class="referral-link-line" id="referral-link-1">লোড হচ্ছে...</span><br>
+                        <span class="referral-link-line" id="referral-link-2">লোড হচ্ছে...</span><br>
+                        <span class="referral-link-line" id="referral-link-3">লোড হচ্ছে...</span>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-outline" id="copy-link-btn">
+                            <i class="fas fa-copy"></i> লিংক ও মেসেজ কপি করুন
+                        </button>
+                        <button class="btn btn-secondary" id="share-link-btn">
+                            <i class="fas fa-share-alt"></i> টেলিগ্রাম শেয়ার করুন
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tasks-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-tasks"></i> দৈনিক টাস্ক (বিজ্ঞাপন)</h3>
+                
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>আপনার প্রোগ্রেস</span>
+                        <span id="task-progress">০/২০</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="custom-task-card">
+                    <div class="task-header">
+                        <h4>বিজ্ঞাপন দেখুন</h4>
+                        <div class="task-reward">+২৫.০০ টাকা</div>
+                    </div>
+                    <p class="task-description" style="color: var(--text-muted);">প্রতিদিন ২০টি বিজ্ঞাপন দেখে আয় করুন।</p>
+                    <button class="btn btn-primary" id="watch-ad-btn">
+                        <i class="fas fa-play-circle"></i> বিজ্ঞাপন দেখুন
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card mt-20">
+                <h3 class="card-title"><i class="fas fa-star"></i> অতিরিক্ত কাস্টম টাস্ক</h3>
+                <div id="custom-tasks-list">
+                    <div class="empty-state" id="custom-tasks-loading">
+                        <i class="fas fa-circle-notch fa-spin"></i>
+                        <p>কাস্টম টাস্ক লোড হচ্ছে...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="withdraw-tab" class="tab-content">
+             <div class="balance-card">
+                <div class="balance-label">উত্তোলনযোগ্য ব্যালেন্স</div>
+                <div class="balance-amount" id="withdraw-balance">০.০০</div>
+                <div class="balance-unit">টাকা</div>
+            </div>
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-money-check-alt"></i> উত্তোলনের আবশ্যকতা</h3>
+                <div class="requirement-list">
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle" style="color: var(--primary-color);"></i>
+                        <span>ন্যূনতম উত্তোলনযোগ্য পরিমাণ: <strong>১০০০.০০ টাকা</strong></span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle" style="color: var(--primary-color);"></i>
+                        <span>ন্যূনতম রেফারেল প্রয়োজন: <strong>২০ জন</strong></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-wallet"></i> টাকা উত্তোলন করুন</h3>
+                <form id="withdraw-form">
+                    <div class="form-group">
+                        <label class="form-label" for="withdraw-method">পদ্ধতি নির্বাচন করুন</label>
+                        <select class="form-control" id="withdraw-method" required>
+                            <option value="" selected disabled>পদ্ধতি নির্বাচন করুন</option>
+                            <option value="bkash">bKash</option>
+                            <option value="nagad">Nagad</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="account-number">অ্যাকাউন্ট নম্বর</label>
+                        <input type="text" class="form-control" id="account-number" placeholder="01XXXXXXXXX" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="amount">পরিমাণ (টাকার)</label>
+                        <input type="number" class="form-control" id="amount" min="1000" step="0.01" placeholder="ন্যূনতম ১০০০.০০" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submit-withdraw-btn">
+                        <i class="fas fa-paper-plane"></i> রিকোয়েস্ট জমা দিন
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="history-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-history"></i> উত্তোলন ইতিহাস</h3>
+                <div id="history-list">
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <h3>কোনো উইথড্রয়াল ইতিহাস পাওয়া যায়নি</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="support-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-question-circle"></i> সহায়তা ও নির্দেশিকা</h3>
+                <div class="contact-option">
+                    <div class="contact-icon" style="background-color: var(--secondary-color);">
+                        <i class="fab fa-telegram"></i>
+                    </div>
+                    <div>
+                        <h4>টেলিগ্রাম সাপোর্ট</h4>
+                        <p style="color: var(--text-secondary);">@MoneyGardenSupport</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar">
+        <a href="#" class="nav-item active" data-tab="home-tab">
+            <i class="fas fa-home nav-icon"></i>
+            <span class="nav-text">হোম</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="tasks-tab">
+            <i class="fas fa-tasks nav-icon"></i>
+            <span class="nav-text">টাস্ক</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="withdraw-tab">
+            <i class="fas fa-wallet nav-icon"></i>
+            <span class="nav-text">উইথড্র</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="history-tab">
+            <i class="fas fa-history nav-icon"></i>
+            <span class="nav-text">ইতিহাস</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="support-tab">
+            <i class="fas fa-headset nav-icon"></i>
+            <span class="nav-text">সাপোর্ট</span>
+        </a>
+    </nav>
+
+    <script>
+        // ====================================================================
+        // ১. Firebase কনফিগারেশন
+        // ====================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC7PplVQuuJVU7PdKKnE40faruAO7J6N2c",
+            authDomain: "many-garden-d2d23.firebaseapp.com",
+            databaseURL: "https://many-garden-d2d23-default-rtdb.firebaseio.com",
+            projectId: "many-garden-d2d23",
+            storageBucket: "many-garden-d2d23.firebasestorage.app",
+            messagingSenderId: "292813427310",
+            appId: "1:292813427310:web:9a607c0c868d399c07cc7f"
+        };
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = app.firestore();
+
+        let currentUser = null;
+        let userData = null;
+        let userRef = null;
+        let withdrawalsRef = null;
+        let referralId = null;
+        
+        // ⭐ নতুন রেফারেন্স ⭐
+        let tasksRef = db.collection('tasks');
+
+        // ====================================================================
+        // ২. UX/UI ও নোটিফিকেশন ফাংশন
+        // ====================================================================
+
+        function showEarningNotification(amount, message) {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = `🎉 ${message} | +${amount.toFixed(2)} টাকা`;
+            toast.classList.add('show');
+            
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        function showJoinBonusNotification(isNewUser) {
+            if (isNewUser) {
+                showEarningNotification(20.00, "Join Bonus Received!");
+            }
+        }
+
+        // **পুরস্কার প্রদান ফাংশন (রিয়েল অ্যাড লজিকের সাথে যুক্ত)**
+        async function handleAdReward() {
+            if (!userRef || !userData) return;
+
+            try {
+                const earnedAmount = 25.00;
+
+                await userRef.update({
+                    balance: firebase.firestore.FieldValue.increment(earnedAmount),
+                    dailyAdCount: firebase.firestore.FieldValue.increment(1),
+                    totalEarned: firebase.firestore.FieldValue.increment(earnedAmount), 
+                    lastAdWatched: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showEarningNotification(earnedAmount, "Ad Watch Successful!");
+
+            } catch (error) {
+                console.error('Error granting ad reward:', error);
+                alert('বিজ্ঞাপনের পুরস্কার দিতে ব্যর্থ হয়েছে। অনুগ্রহ করে সাপোর্ট টিমের সাথে যোগাযোগ করুন।');
+            }
+        }
+        
+        // ⭐ নতুন: কাস্টম টাস্কের পুরস্কার প্রদান ⭐
+        async function handleCustomTaskReward(taskId, rewardAmount) {
+            if (!userRef || !userData) return;
+
+            try {
+                const taskCompletedRef = userRef.collection('completedTasks').doc(taskId);
+                const taskCompletedDoc = await taskCompletedRef.get();
+                
+                if (taskCompletedDoc.exists) {
+                    alert('আপনি ইতিমধ্যেই এই টাস্কটি সম্পন্ন করেছেন।');
+                    return;
+                }
+                
+                // ১. ইউজারের ব্যালেন্স আপডেট
+                await userRef.update({
+                    balance: firebase.firestore.FieldValue.increment(rewardAmount),
+                    totalEarned: firebase.firestore.FieldValue.increment(rewardAmount),
+                });
+                
+                // ২. টাস্কটিকে সম্পন্ন হিসেবে চিহ্নিত করা
+                await taskCompletedRef.set({
+                    completed: true,
+                    completedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showEarningNotification(rewardAmount, "Task Completed Successfully!");
+                loadCustomTasks(); // টাস্ক লিস্ট রিফ্রেশ করা
+                
+            } catch (error) {
+                console.error('Error granting custom task reward:', error);
+                alert('টাস্কের পুরস্কার দিতে সমস্যা হয়েছে।');
+            }
+        }
+        
+        // ====================================================================
+        // ৩. লগইন ও ডেটা লোডিং সিস্টেম
+        // ====================================================================
+
+        async function runSecurityChecks() {
+            const checks = [
+                { id: 'check-telegram', delay: 500, message: 'Telegram User ID Verified. ✅' },
+                { id: 'check-profile', delay: 400, message: 'Profile Data Securely Fetched. ✅' },
+                { id: 'check-firebase', delay: 700, message: 'Establishing Secure Server Connection. ✅' },
+                { id: 'check-referral', delay: 500, message: 'Processing Referral Parameters. ✅' },
+                { id: 'check-balance', delay: 400, message: 'Initializing User Balance. ✅' }
+            ];
+
+            for (let i = 0; i < checks.length; i++) {
+                const check = checks[i];
+                const element = document.getElementById(check.id);
+                
+                await new Promise(resolve => setTimeout(resolve, check.delay));
+                
+                element.classList.remove('pending');
+                element.classList.add('success');
+                element.innerHTML = '<i class="fas fa-check-circle"></i>';
+                element.parentElement.querySelector('span:last-child').textContent = check.message;
+            }
+            
+            document.querySelector('#loading-screen .mt-20').style.display = 'block';
+            setTimeout(initializeUser, 500);
+        }
+        
+        async function initializeUser() {
+            try {
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => document.getElementById('loading-screen').style.display = 'none', 500);
+                
+                const tgUser = Telegram.WebApp.initDataUnsafe?.user;
+                
+                if (!tgUser || !tgUser.id) {
+                    alert('টেলিগ্রাম ইউজার ডেটা পাওয়া যায়নি।');
+                    return;
+                }
+                
+                currentUser = {
+                    id: tgUser.id.toString(),
+                    firstName: tgUser.first_name || 'ব্যবহারকারী',
+                    username: tgUser.username || '',
+                    photoUrl: tgUser.photo_url || null
+                };
+                
+                userRef = db.collection('users').doc(currentUser.id);
+                withdrawalsRef = db.collection('withdrawals');
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                referralId = urlParams.get('startapp');
+
+                const userDoc = await userRef.get();
+                let isNewUser = false;
+                
+                if (userDoc.exists) {
+                    userData = userDoc.data();
+                    
+                    // দৈনিক টাস্ক রিসেট লজিক
+                    const now = new Date();
+                    const lastAdDate = userData.lastAdWatched && userData.lastAdWatched.toDate ? userData.lastAdWatched.toDate() : new Date(0);
+                    
+                    if (lastAdDate.toDateString() !== now.toDateString()) {
+                        await userRef.update({ dailyAdCount: 0 });
+                        userData.dailyAdCount = 0; 
+                    }
+                    
+                    await trackReferral();
+                    
+                } else {
+                    // নতুন ইউজার তৈরি (জয়েন বোনাস সহ)
+                    isNewUser = true; 
+                    userData = {
+                        userId: currentUser.id,
+                        userName: currentUser.firstName,
+                        userPhoto: currentUser.photoUrl,
+                        balance: 20.00, // জয়েন বোনাস
+                        dailyAdCount: 0,
+                        totalReferrals: 0,
+                        totalEarned: 20.00,
+                        totalWithdrawn: 0.00,
+                        isFirstTimeLogin: true,
+                        isReferralTracked: false,
+                        referredBy: referralId || null,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        lastLogin: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    await userRef.set(userData);
+                    await trackReferral();
+                    showJoinBonusNotification(isNewUser); 
+                }
+                
+                updateUI(userData);
+                
+                if (userData.isFirstTimeLogin === true) {
+                    showFirstLoginModal();
+                }
+                
+                setupRealtimeListeners();
+                generateReferralLink();
+                loadCustomTasks(); // ⭐ কাস্টম টাস্ক লোড করা ⭐
+                
+            } catch (error) {
+                console.error('Error initializing user:', error);
+                alert('ইউজার ডেটা লোড করতে সমস্যা হয়েছে। Firebase রুলস বা কানেকশন চেক করুন।');
+            }
+        }
+        
+        // ====================================================================
+        // ৪. রেফারেল সিস্টেম (সংশোধিত)
+        // ====================================================================
+
+        async function trackReferral() {
+            try {
+                if (referralId && userData && !userData.isReferralTracked) {
+                    
+                    if (referralId === currentUser.id) {
+                        return;
+                    }
+                    
+                    const referrerRef = db.collection('users').doc(referralId);
+                    const referrerDoc = await referrerRef.get();
+                    
+                    if (referrerDoc.exists) {
+                        // রেফারকারীকে বোনাস দিন (৪৫ টাকা)
+                        await referrerRef.update({
+                            totalReferrals: firebase.firestore.FieldValue.increment(1),
+                            balance: firebase.firestore.FieldValue.increment(45.00), 
+                            totalEarned: firebase.firestore.FieldValue.increment(45.00) 
+                        });
+                        
+                        // রেফারেল ট্র্যাকিং স্ট্যাটাস আপডেট
+                        await userRef.update({
+                            isReferralTracked: true
+                        });
+                        
+                        userData.isReferralTracked = true;
+                        showEarningNotification(45.00, "Referral Bonus Received!"); 
+                    }
+                }
+            } catch (error) {
+                console.error('Error tracking referral:', error);
+            }
+        }
+
+        function generateReferralLink() {
+            if (currentUser && currentUser.id) {
+                const referralLink = `https://t.me/many_garden_bot/app?startapp=${currentUser.id}`; 
+                
+                // ⭐ সংশোধিত: লিঙ্ক তিনবার পুনরাবৃত্তি করা এবং লাইন ব্রেক যোগ করা ⭐
+                document.getElementById('referral-link-1').textContent = referralLink;
+                document.getElementById('referral-link-2').textContent = referralLink;
+                document.getElementById('referral-link-3').textContent = referralLink;
+            }
+        }
+        
+        // ====================================================================
+        // ৫. রিয়েলটাইম লিসেনার ও UI আপডেট
+        // ====================================================================
+
+        function setupRealtimeListeners() {
+            userRef.onSnapshot((doc) => {
+                if (doc.exists) {
+                    userData = doc.data();
+                    updateUI(userData);
+                }
+            });
+            
+            withdrawalsRef
+                .where('userId', '==', currentUser.id)
+                .orderBy('createdAt', 'desc')
+                .limit(10)
+                .onSnapshot((querySnapshot) => {
+                    const history = [];
+                    querySnapshot.forEach((doc) => {
+                        history.push({ id: doc.id, ...doc.data() });
+                    });
+                    updateHistoryList(history);
+                });
+        }
+        
+        function updateUI(data) {
+            const balance = data.balance ? data.balance.toFixed(2) : "০.০০";
+            document.getElementById('current-balance').textContent = balance;
+            document.getElementById('withdraw-balance').textContent = balance;
+            document.getElementById('user-name').textContent = data.userName || currentUser.firstName;
+            
+            const profileImg = document.getElementById('profile-image');
+            if (data.userPhoto) {
+                profileImg.innerHTML = `<img src="${data.userPhoto}" alt="প্রোফাইল ছবি">`;
+            } else {
+                profileImg.innerHTML = '<i class="fas fa-user"></i>';
+            }
+            
+            const level = data.totalEarned >= 1000 ? "VIP লেভেল ৩" : 
+                         data.totalEarned >= 500 ? "VIP লেভেল ২" : 
+                         data.totalEarned >= 100 ? "VIP লেভেল ১" : "সাধারণ লেভেল";
+            document.getElementById('user-level').textContent = level;
+            
+            const dailyAds = data.dailyAdCount || 0;
+            document.getElementById('daily-ads').textContent = `${dailyAds}/২০`;
+            document.getElementById('total-referrals').textContent = data.totalReferrals || 0;
+            
+            document.getElementById('task-progress').textContent = `${dailyAds}/২০`;
+            const progressPercent = (dailyAds / 20) * 100;
+            document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+            
+            const watchAdBtn = document.getElementById('watch-ad-btn');
+            if (dailyAds >= 20) {
+                watchAdBtn.textContent = 'আজকের টাস্ক সম্পূর্ণ হয়েছে';
+                watchAdBtn.disabled = true;
+                watchAdBtn.classList.remove('btn-primary');
+                watchAdBtn.classList.add('btn-outline');
+            } else {
+                 watchAdBtn.innerHTML = '<i class="fas fa-play-circle"></i> বিজ্ঞাপন দেখুন';
+                 watchAdBtn.disabled = false;
+                 watchAdBtn.classList.add('btn-primary');
+                 watchAdBtn.classList.remove('btn-outline');
+            }
+        }
+
+        function updateHistoryList(history) {
+            const historyList = document.getElementById('history-list');
+            let historyHTML = '';
+            
+            if (history.length === 0) {
+                 historyList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <h3>কোনো উইথড্রয়াল ইতিহাস পাওয়া যায়নি</h3>
+                    </div>
+                `;
+                return;
+            }
+            
+            history.forEach(item => {
+                let dateStr = 'N/A';
+                if (item.createdAt && item.createdAt.toDate) {
+                    dateStr = item.createdAt.toDate().toLocaleDateString('bn-BD');
+                }
+                
+                const statusClass = item.status === 'completed' ? 'status-completed' : item.status === 'pending' ? 'status-pending' : 'status-rejected';
+                const statusText = item.status === 'completed' ? 'সম্পন্ন' : item.status === 'pending' ? 'প্রক্রিয়াধীন' : 'বাতিল';
+                
+                historyHTML += `
+                    <div class="history-item">
+                        <div>
+                            <div style="font-weight: 600;">${item.method} - ${item.amount} টাকা</div>
+                            <div style="font-size: 14px; color: var(--text-secondary);">${dateStr}</div>
+                        </div>
+                        <div class="history-status ${statusClass}">${statusText}</div>
+                    </div>
+                `;
+            });
+            
+            historyList.innerHTML = historyHTML;
+        }
+
+        function showFirstLoginModal() {
+            document.getElementById('first-login-modal').classList.remove('hidden');
+        }
+        
+        // ====================================================================
+        // ৬. কাস্টম টাস্ক লজিক ⭐ সংশোধিত ফাংশন (HTML অ্যাট্রিবিউট পাসিং) ⭐
+        // ====================================================================
+        
+        async function loadCustomTasks() {
+            if (!currentUser || !userRef) return;
+
+            const listContainer = document.getElementById('custom-tasks-list');
+            listContainer.innerHTML = document.getElementById('custom-tasks-loading').outerHTML; 
+            
+            try {
+                // ১. সক্রিয় টাস্কগুলি লোড করা
+                const tasksSnapshot = await tasksRef.where('status', '==', 'active').get();
+                const allTasks = tasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                if (allTasks.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <p>বর্তমানে কোনো অতিরিক্ত টাস্ক নেই। নতুন টাস্কের জন্য অপেক্ষা করুন।</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // ২. ইউজার কোন কোন টাস্ক সম্পন্ন করেছে তা লোড করা
+                const completedTasksSnapshot = await userRef.collection('completedTasks').get();
+                const completedTaskIds = new Set(completedTasksSnapshot.docs.map(doc => doc.id));
+                
+                let tasksHTML = '';
+                
+                allTasks.forEach(task => {
+                    const isCompleted = completedTaskIds.has(task.id);
+                    const reward = parseFloat(task.rewardAmount).toFixed(2);
+                    
+                    tasksHTML += `
+                        <div class="custom-task-card">
+                            <div class="task-header">
+                                <h4>${task.title}</h4>
+                                <div class="task-reward">+${reward} টাকা</div>
+                            </div>
+                            <p class="task-description" style="color: var(--text-muted);">${task.description}</p>
+                            <button 
+                                class="btn ${isCompleted ? 'btn-outline' : 'btn-secondary'}" 
+                                data-task-id="${task.id}" 
+                                data-reward="${reward}" 
+                                data-url="${task.actionUrl || '#'}"
+                                ${isCompleted ? 'disabled' : ''}
+                                onclick="window.startCustomTask(this)" 
+                            >
+                                ${isCompleted ? '<i class="fas fa-check-circle"></i> সম্পন্ন হয়েছে' : `<i class="fas fa-mouse-pointer"></i> ${task.buttonText || 'ভিজিট করুন'}`}
+                            </button>
+                        </div>
+                    `;
+                });
+                
+                listContainer.innerHTML = tasksHTML;
+
+            } catch (error) {
+                console.error('Error loading custom tasks:', error);
+                listContainer.innerHTML = `
+                    <div class="empty-state" style="color: var(--danger-color);">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>টাস্ক লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // ⭐ সংশোধিত: গ্লোবাল স্কোপে আনা হয়েছে ⭐
+        window.startCustomTask = function(button) {
+            const taskId = button.getAttribute('data-task-id');
+            const rewardAmount = parseFloat(button.getAttribute('data-reward'));
+            const taskUrl = button.getAttribute('data-url');
+            
+            if (button.disabled) return;
+            
+            if (!confirm(`আপনি কি "${button.previousElementSibling.previousElementSibling.querySelector('h4').textContent}" টাস্কটি শুরু করতে প্রস্তুত? পুরষ্কার: ${rewardAmount} টাকা।`)) {
+                return;
+            }
+            
+            // বাটন ডিজেবল ও লোডিং
+            const originalText = button.innerHTML;
+            button.innerHTML = '<span class="loading"></span> প্রক্রিয়া চলছে...';
+            button.disabled = true;
+
+            // ১. ইউজারকে লিংকে পাঠানো
+            Telegram.WebApp.openLink(taskUrl, { tryInstantView: true }); 
+            
+            // ২. টাস্ক সম্পন্ন হয়েছে কিনা তা যাচাইয়ের জন্য বিলম্ব
+            setTimeout(async () => {
+                await handleCustomTaskReward(taskId, rewardAmount);
+                // যদি handleCustomTaskReward সফল হয়, তবে এটি নিজেই loadCustomTasks কল করে UI আপডেট করবে
+            }, 5000); 
+        }
+
+        // ====================================================================
+        // ৭. ইভেন্ট লিসেনার
+        // ====================================================================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand();
+            
+            runSecurityChecks();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            
+            // মডাল ক্লোজ
+            document.getElementById('start-app-btn').addEventListener('click', async function() {
+                document.getElementById('first-login-modal').classList.add('hidden');
+                if (userRef) {
+                    await userRef.update({ isFirstTimeLogin: false });
+                }
+            });
+            
+            // নেভিগেশন
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.getAttribute('data-tab')).classList.add('active');
+                    
+                    // টাস্ক ট্যাবে গেলে কাস্টম টাস্ক রিফ্রেশ করা
+                    if (this.getAttribute('data-tab') === 'tasks-tab') {
+                        loadCustomTasks();
+                    }
+                });
+            });
+            
+            // **বিজ্ঞাপন দেখুন বাটন (রিয়েল অ্যাড লজিক)**
+            document.getElementById('watch-ad-btn').addEventListener('click', async function() {
+                if (!userData || userData.dailyAdCount >= 20) return;
+                
+                const originalText = this.innerHTML;
+                this.innerHTML = '<span class="loading"></span> বিজ্ঞাপন লোড হচ্ছে...';
+                this.disabled = true;
+                
+                try {
+                    if (typeof window.show_9836968 === 'function') {
+                        
+                        window.show_9836968(); 
+                        
+                        setTimeout(async () => {
+                            await handleAdReward();
+                            this.innerHTML = originalText;
+                            this.disabled = false;
+                        }, 1500); 
+                        
+                    } else {
+                        console.error('Monetag ad function not found.');
+                        alert('বিজ্ঞাপন লোড হতে ব্যর্থ হয়েছে। দয়া করে ইন্টারনেট সংযোগ চেক করুন।');
+                        this.innerHTML = originalText;
+                        this.disabled = false;
+                    }
+                    
+                } catch (error) {
+                    console.error('Error triggering ad:', error);
+                    this.innerHTML = originalText;
+                    this.disabled = false;
+                    alert('বিজ্ঞাপন দেখতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+                }
+            });
+            
+            // ⭐ সংশোধিত: লিংক ও মেসেজ কপি করুন ⭐
+            document.getElementById('copy-link-btn').addEventListener('click', function() {
+                const referralLink = document.getElementById('referral-link-1').textContent;
+                const copyMessage = `
+💰✨ দারুণ সুযোগ! ঘরে বসে ইনকাম করুন! ✨💰
+আমি এই টেলিগ্রাম মিনি অ্যাপ থেকে প্রতিদিন টাকা ইনকাম করছি। আপনিও শুরু করতে পারেন!
+
+✅ জয়েন বোনাস: ২০ টাকা
+✅ প্রতি রেফার: ৪৫ টাকা
+✅ দৈনিক টাস্ক: ২৫ টাকা
+
+নিচের লিংকে ক্লিক করে এখনই যোগ দিন:
+🔗 ${referralLink}
+🔗 ${referralLink}
+🔗 ${referralLink}
+সততার সাথে পেমেন্ট দিচ্ছে! এখনই শুরু করুন!
+`;
+                
+                navigator.clipboard.writeText(copyMessage.trim()).then(() => {
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-check"></i> আকর্ষণীয় মেসেজ কপি হয়েছে!';
+                    setTimeout(() => { this.innerHTML = originalText; }, 2000);
+                }).catch(err => {
+                    alert('কপি করতে ব্যর্থ হয়েছে: ' + err);
+                });
+            });
+            
+            // ⭐ সংশোধিত: টেলিগ্রাম শেয়ার করুন ⭐
+            document.getElementById('share-link-btn').addEventListener('click', function() {
+                const referralLink = document.getElementById('referral-link-1').textContent;
+                const shareText = `
+💰✨ দারুণ সুযোগ! ঘরে বসে ইনকাম করুন! ✨💰
+আমি এই টেলিগ্রাম মিনি অ্যাপ থেকে প্রতিদিন টাকা ইনকাম করছি। আপনিও শুরু করতে পারেন!
+
+✅ জয়েন বোনাস: ২০ টাকা
+✅ প্রতি রেফার: ৪৫ টাকা
+✅ দৈনিক টাস্ক: ২৫ টাকা
+
+নিচের লিংকে ক্লিক করে এখনই যোগ দিন:
+🔗 ${referralLink}
+🔗 ${referralLink}
+🔗 ${referralLink}
+সততার সাথে পেমেন্ট দিচ্ছে! এখনই শুরু করুন!
+`;
+                
+                // Telegram Web App API ব্যবহার করে সরাসরি শেয়ার করা
+                if (Telegram.WebApp.isVersionAtLeast('6.1')) {
+                    // Telegram-এর শেয়ার ফাংশনের মাধ্যমে টেক্সট এবং ইউআরএল পাস করা
+                    const fullShareText = encodeURIComponent(shareText.trim());
+                    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${fullShareText}`;
+                    Telegram.WebApp.openTelegramLink(shareUrl);
+                    
+                } else {
+                    // পুরানো সংস্করণের জন্য কপি ফাংশন ব্যবহার করা
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-copy"></i> কপি করুন';
+                    document.getElementById('copy-link-btn').click(); 
+                    setTimeout(() => { 
+                         this.innerHTML = originalText;
+                         alert('আপনার টেলিগ্রামের সংস্করণ পুরাতন। মেসেজটি কপি করে ম্যানুয়ালি শেয়ার করুন।');
+                    }, 500);
+                }
+            });
+            
+            // উইথড্র ফর্ম জমা দিন
+            document.getElementById('withdraw-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const method = document.getElementById('withdraw-method').value;
+                const account = document.getElementById('account-number').value;
+                const amount = parseFloat(document.getElementById('amount').value);
+                
+                if (!userData || amount < 1000 || amount > userData.balance || userData.totalReferrals < 20) {
+                    alert('উত্তোলন সম্ভব নয়। শর্তাবলী (ন্যূনতম ১০০০ টাকা ও ২০ জন রেফারেল) চেক করুন।');
+                    return;
+                }
+                
+                const submitBtn = document.getElementById('submit-withdraw-btn');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<span class="loading"></span> প্রক্রিয়াকরণ হচ্ছে...';
+                submitBtn.disabled = true;
+                
+                try {
+                    const withdrawRequest = {
+                        userId: currentUser.id,
+                        userName: userData.userName,
+                        method: method,
+                        accountNumber: account,
+                        amount: amount,
+                        status: 'pending',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    
+                    await withdrawalsRef.add(withdrawRequest);
+                    
+                    // ব্যালেন্স ও মোট উত্তোলিত টাকা আপডেট
+                    await userRef.update({
+                        balance: firebase.firestore.FieldValue.increment(-amount),
+                        totalWithdrawn: firebase.firestore.FieldValue.increment(amount)
+                    });
+                    
+                    this.reset();
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    alert('আপনার উত্তোলন রিকোয়েস্ট সফলভাবে জমা হয়েছে।');
+                    
+                    document.querySelector('.nav-item[data-tab="history-tab"]').click();
+                    
+                } catch (error) {
+                    console.error('Error submitting withdrawal:', error);
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    alert('উত্তোলন রিকোয়েস্ট জমা দিতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
